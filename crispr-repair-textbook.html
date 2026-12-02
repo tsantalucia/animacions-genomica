@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repairing a cut in a mutated gene — textbook</title>
+<style>
+:root{
+  --ink:#1e2a38; --ink-soft:#54637a; --line:#d7e0ea; --bg:#f4f7fb; --card:#fff;
+  --accent:#1f6fb2; --red:#c0392b; --amber:#9a7300; --green:#1b7a51; --blue:#2f6ab8;
+  --dur:680ms;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:24px 20px 48px}
+header h1{font-size:1.4rem;margin:0 0 4px;letter-spacing:-.01em}
+header p.sub{margin:0;color:var(--ink-soft);font-size:.93rem}
+body.slides header h1{font-size:1.2rem;margin:0}
+body.slides .sub{display:none}
+
+.tabs{display:flex;gap:8px;margin:18px 0 12px;flex-wrap:wrap}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--ink-soft);padding:9px 16px;border-radius:999px;
+  font-size:.9rem;font-weight:600;cursor:pointer;transition:background .2s,color .2s,border-color .2s}
+.tab:hover{border-color:#b9c9da}
+.tab[aria-selected="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tab.hidden{display:none}
+.tab.appear{animation:appear .45s ease-out, pulse 1.5s ease-in-out .45s 2}
+@keyframes appear{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(31,111,178,.4)}50%{box-shadow:0 0 0 8px rgba(31,111,178,0)}}
+svg.nosnap .tok,svg.nosnap #tools,svg.nosnap #crack{transition:none !important}
+.steps li.sec{counter-increment:none;cursor:default;font-size:.71rem;letter-spacing:.08em;text-transform:uppercase;
+  color:#9aa7b6;font-weight:700;padding:11px 8px 3px;border-top:0;margin:0}
+.steps li.sec:first-child{padding-top:3px}
+.steps li.sec::before{display:none}
+.steps li.sec:hover{background:none}
+.steps li.sec.ask{color:var(--accent)}
+#prompt{color:var(--accent);font-size:.84rem;font-weight:650}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px}
+.stage{padding:4px 6px 0;overflow:hidden}
+svg#stage{width:100%;height:auto;display:block}
+.legend{display:flex;gap:18px;flex-wrap:wrap;padding:8px 16px 14px;font-size:.82rem;color:var(--ink-soft)}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.sw{width:17px;height:15px;border-radius:4px;border:2px solid #a9b8c8;background:#f2f5f8;display:inline-block;flex:0 0 auto}
+.sw.bad{background:#f8d7d2;border-color:#c0392b}
+.sw.rand{background:#f3dca0;border-color:#c9a44a;border-style:dashed}
+.sw.donor{background:#dce8f8;border-color:#2f6ab8}
+.sw.new{background:#cfeede;border-color:#2f9e63}
+
+.slide-title{display:none;margin-top:16px;font-size:1.3rem;font-weight:650;letter-spacing:-.01em}
+body.slides .slide-title{display:block}
+body.slides .below{display:none}
+
+.below{display:grid;grid-template-columns:1.5fr .85fr;gap:14px;margin-top:14px;align-items:start}
+@media (max-width:860px){.below{grid-template-columns:1fr}}
+.caption{padding:16px 18px 18px;min-height:188px}
+.caption .eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.caption h2{margin:4px 0 9px;font-size:1.14rem}
+.caption p#cap-text{margin:0;font-size:.97rem;color:#36465a}
+
+.steps{padding:12px 10px}
+.steps ol{list-style:none;margin:0;padding:0;counter-reset:s}
+.steps li{counter-increment:s;display:flex;gap:9px;align-items:flex-start;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:.87rem;color:var(--ink-soft)}
+.steps li:hover{background:#f2f6fa}
+.steps li::before{content:counter(s);flex:0 0 20px;height:20px;border-radius:50%;background:#eef2f7;color:#7b8aa0;font-size:.71rem;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.steps li.done::before{background:#dbe8fb;color:#2b6cb0}
+.steps li.now{background:#eef5fd;color:var(--ink);font-weight:650}
+.steps li.now::before{background:var(--accent);color:#fff}
+.steps li.branch{margin-top:6px;border-top:1px dashed var(--line);padding-top:10px}
+
+.controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:9px 14px;font-size:.88rem;font-weight:600;color:var(--ink);cursor:pointer}
+.btn:hover{background:#f2f6fa}
+.btn:disabled{opacity:.42;cursor:default}
+.btn.primary{background:var(--ink);color:#fff;border-color:var(--ink);min-width:132px}
+.btn.primary:hover{background:#2b3a4c}
+.counter{color:var(--ink-soft);font-size:.84rem;font-weight:600;margin-left:4px}
+.hint{color:var(--ink-soft);font-size:.79rem;margin-left:auto}
+body.slides .hint{display:none}
+footer{margin-top:26px;font-size:.78rem;color:#8795a8}
+
+/* ---------------- SVG ---------------- */
+.tok{transition:transform var(--dur) cubic-bezier(.34,.06,.2,1),opacity 460ms linear}
+.tok rect{transition:fill 400ms,stroke 400ms}
+.tok text.base{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:19px;
+  text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.b-dna   rect.bp{fill:#f2f5f8;stroke:#a9b8c8;stroke-width:1.8}  .b-dna text{fill:#36465a}
+.b-bad   rect.bp{fill:#f8d7d2;stroke:#c0392b;stroke-width:2.8}  .b-bad text{fill:#8e2117}
+.b-rand  rect.bp{fill:#f3dca0;stroke:#c9a44a;stroke-width:2.2;stroke-dasharray:7 4} .b-rand text{fill:#5c4300}
+.b-new   rect.bp{fill:#cfeede;stroke:#2f9e63;stroke-width:2.8}  .b-new text{fill:#10512f}
+.b-donor rect.bp{fill:#dce8f8;stroke:#2f6ab8;stroke-width:2.2}  .b-donor text{fill:#1b3f6b}
+text.ref{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:700;font-size:19px;
+  text-anchor:middle;dominant-baseline:central;fill:#9aa7b6}
+text.ref.good{fill:#1b7a51}
+rect.cod{stroke-width:1.6}
+text.codlab{font-size:14px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.cod-same text.codlab{fill:#1b7a51} .cod-diff text.codlab{fill:#c0392b}
+.cod-ref rect.cod{fill:#e7ecf2;stroke:#c3cdd9}
+.cod-same rect.cod{fill:#cfeede;stroke:#2f9e63}
+.cod-diff rect.cod{fill:#f8d7d2;stroke:#c0392b}
+line.rung{stroke:#a7b6c6;stroke-width:2}
+line.cont{stroke:#b4c1ce;stroke-width:2.6;stroke-dasharray:5 5;stroke-linecap:round}
+line.guide{stroke-width:2;stroke-dasharray:4 5}
+line.guide.red{stroke:#dc9a91} line.guide.grn{stroke:#6cc49a}
+line.cross{stroke:#2f6ab8;stroke-width:2.6;stroke-linecap:round}
+text.lane{font-size:15px;font-weight:700;fill:#8795a8;text-anchor:end;dominant-baseline:central}
+text.annot{font-size:15px;font-weight:600;fill:#54637a;text-anchor:middle}
+text.annot.red{fill:var(--red)} text.annot.hot{fill:var(--amber)}
+text.annot.grn{fill:var(--green)} text.annot.blu{fill:var(--blue)}
+line.brace{stroke:#b6c3d2;stroke-width:1.6}
+line.brace.red{stroke:#e5a79f} line.brace.hot{stroke:#c9a44a}
+line.brace.grn{stroke:#2f9e63} line.brace.blu{stroke:#2f6ab8}
+#tools,#crack{transition:opacity 420ms}
+#tools .blade{stroke:#7a8798;stroke-width:3.6;stroke-linecap:round;fill:none}
+#tools .ring{stroke:#7a8798;stroke-width:3;fill:none}
+#tools .piv{fill:#7a8798}
+#tools text{font-size:13px;font-weight:700;fill:#8795a8}
+#crack line{stroke:#c0392b;stroke-width:2.8;stroke-dasharray:7 5}
+@media (prefers-reduced-motion:reduce){.tok,#tools,#crack{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Repairing a cut in a mutated gene</h1>
+  <p class="sub">CRISPR/Cas9 cuts the DNA; the cell does the repairing. There are two ways it can do that, and only one of them can put a mutation right.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab" id="chip-common">CRISPR/Cas9 cuts the DNA where the mutation is</button>
+  <button class="tab hidden" id="chip-nhej" data-path="nhej">Route 1 &middot; the ends are joined (NHEJ)</button>
+  <button class="tab hidden" id="chip-hdr" data-path="hdr">Route 2 &middot; a template is copied (HDR)</button>
+</div>
+
+<div class="card stage">
+  <svg id="stage" viewBox="0 40 1000 272" role="img" aria-label="A mutated gene being cut and repaired, step by step">
+    <g id="layer-rungs"></g>
+    <g id="layer-bases"></g>
+    <g id="layer-anno"></g>
+    <g id="crack" opacity="0"></g>
+    <g id="tools" opacity="0"></g>
+  </svg>
+  <div class="legend" id="legend"></div>
+</div>
+
+<div class="slide-title" id="slide-title">&nbsp;</div>
+
+<div class="below">
+  <div class="card caption">
+    <div class="eyebrow" id="cap-eyebrow">Step 1</div>
+    <h2 id="cap-title">&nbsp;</h2>
+    <p id="cap-text">&nbsp;</p>
+  </div>
+  <div class="card steps"><ol id="steplist"></ol></div>
+</div>
+
+<div class="controls">
+  <button class="btn primary" id="next">Next step &rarr;</button>
+  <button class="btn" id="prev">&larr; Back</button>
+  <button class="btn" id="replay">Replay step</button>
+  <button class="btn" id="restart">Restart</button>
+  <span class="counter" id="counter"></span>
+  <span id="prompt"></span>
+  <span class="hint">&larr; &rarr; or space to step &middot; click any step to jump</span>
+</div>
+
+<footer>Teaching aid for genomics and personalised medicine &middot; invented sequence, simplified mechanism.</footer>
+</div>
+
+<script>
+const MODE = "book";   /* "book" or "slides" */
+document.body.className = MODE;
+
+/* ===================== the gene ===================== */
+const PAT  = "TACAAAGATTGGCA";   // the patient's gene; the 8th letter is mutated
+const FIX  = "TACAAAGCTTGGCA";   // how it should read
+const COMP = {A:"T",T:"A",G:"C",C:"G"};
+const BAD  = 7;
+const RAND = ["T","C","G"];
+const N = 14;
+
+const BW = 56, X0 = 150, BRW = 50, BRH = 38;
+const Y = { top:158, bot:220, cod:256, ref:296, note:280, refnote:332, cross:[243,333],
+            ttop:356, tbot:418, tnote:466 };
+const VIEW = { ref:{y:96,h:258}, tight:{y:96,h:216}, tpl:{y:96,h:396} };
+const MAIN = { top:Y.top, bot:Y.bot };
+const TPL  = { top:Y.ttop, bot:Y.tbot };
+
+const xOf = c => X0 + c*BW;
+const rng = (a,b)=>{ const r=[]; for(let i=a;i<=b;i++) r.push(i); return r; };
+const hash = s=>{ let h=0; for(let i=0;i<s.length;i++) h=(h*31+s.charCodeAt(i))|0; return h; };
+const jit = (s,n)=>((hash(s)%(2*n+1))-n);
+
+const cell = (c,off=0)=>({id:"o"+c, col:c+off, kind:c===BAD?"bad":"dna", top:PAT[c], bot:COMP[PAT[c]]});
+const gene = (cols,off=0)=>cols.map(c=>cell(c,off));
+const randCells = RAND.map((ch,k)=>({id:"m"+k, col:5+k, kind:"rand", top:ch, bot:COMP[ch], delay:k*320}));
+const copied = rng(5,8).map((c,k)=>({id:"n"+c, col:c, kind:"new", top:FIX[c], bot:COMP[FIX[c]], delay:k*320}));
+/* the template we supply: a short piece, correct letter in green */
+const donor = rng(3,10).map(c=>({id:"d"+c, col:c, kind:c===BAD?"new":"donor", top:FIX[c], bot:COMP[FIX[c]],
+                                 fade:true, delay:(c-3)*70}));
+
+const A = (id,from,to,y,text,tone="",dir="up")=>({kind:"annot",layer:"anno",id,from,to,y,text,tone,dir});
+const G = (id,col,y1,y2,tone,delay=0)=>({kind:"guide",layer:"rungs",id,col,y1,y2,tone,delay});
+const lane = (id,y,text)=>({kind:"lane",layer:"anno",id,y,text});
+const X = (id,c0,c1)=>({kind:"cross",layer:"anno",id,c0,c1,y1:Y.cross[0],y2:Y.cross[1]});
+/* how the gene should read: a written reference, not a molecule */
+function refRow(){
+  const out=[];
+  for(let c=0;c<N;c++) out.push({kind:"ref",layer:"bases",id:"rf"+c,col:c,y:Y.ref,ch:FIX[c],
+    good:c===BAD, fade:true, delay:c*26, exitDelay:c*14});
+  return out;
+}
+/* one row of bars between the two sequences: does this group of three still read the same? */
+const cmpBars = states => [0,1,2,3].map(k=>({kind:"codon",layer:"rungs",id:"cd"+k,c0:3*k,c1:3*k+2,y:Y.cod,
+  state:states[k], fade:true, delay:k*160}));
+
+/* ===================== the steps ===================== */
+function shared(){
+  return [
+    { key:"mutation", step:"The mutation", title:"One letter of the gene is wrong", view:VIEW.ref,
+      text:"This is one gene, letter by letter, in a patient with a rare disease. Underneath it is how the gene should read. Everywhere but one position the two agree: where a C belongs, this patient has an A. That single change is the mutation that causes the disease.",
+      cells:gene(rng(0,13)), ref:true,
+      guides:[G("g-bad",BAD,Y.top+26,Y.ref-24,"red")],
+      annots:[A("a-bad",BAD,BAD,Y.top-30,"the mutation: a C changed to an A","red","up"),
+              A("a-ref",BAD,BAD,Y.refnote,"the letter that should be there","grn","down")] },
+
+    { key:"cut", step:"The cut", title:"CRISPR/Cas9 cuts both strands at that spot", view:VIEW.ref,
+      text:"Cas9 is a pair of molecular scissors carried to one precise address by a short guide RNA. It cuts both strands of the double helix right beside the mutated letter. Note what it has and has not done: it has opened the DNA in the right place, and it has corrected nothing. Cas9 cuts; the cell repairs.",
+      cells:gene(rng(0,13)), ref:true, tools:true, crack:true,
+      guides:[G("g-bad",BAD,Y.top+26,Y.ref-24,"red")],
+      annots:[A("a-cut",6,7,Y.refnote,"both strands cut, right beside the mutation","red","down")] },
+
+    { key:"clear", step:"The ends are tidied", title:"A few letters are lost at the break", view:VIEW.tight,
+      text:"A broken end is never clean. Before anything can be joined or rebuilt, the cell trims the damaged tips, and a few base pairs disappear in the process — the mutated one among them. Nothing in the cell remembers what they were.",
+      cells:[...gene(rng(0,4)),...gene(rng(9,13))],
+      exitOrder:[["o6","o7"],["o5","o8"]], exitStep:340, exitBase:220,
+      annots:[A("a-hole",5,8,Y.note,"4 base pairs lost, the mutated one among them","red","down")] },
+
+    { key:"fork", step:"Two ways to repair it", title:"The gap has to be dealt with", view:VIEW.tight,
+      text:"A break left unrepaired kills the cell, so it will be closed one way or the other. The question is at what cost to the sequence. The cell can pull the ends together and join them with nothing to read from, or it can rebuild the missing stretch by copying a piece of DNA that carries the same sequence. Choose one of the two routes above to follow it.",
+      cells:[...gene(rng(0,4)),...gene(rng(9,13))],
+      annots:[A("a-fork",2,11,Y.top-30,"join the ends, or copy from a template?","","up"),
+              A("a-gap",5,8,Y.note,"the gap: 4 base pairs missing","","down")] }
+  ];
+}
+
+function nhej(){
+  return [
+    { key:"fill", step:"Filling at random", title:"Letters are added with nothing to read from", view:VIEW.tight,
+      text:"The two ends are held together and letters are added to the gap until the two sides fit. Nothing is read while they are added, so what goes in is essentially random, and a different patch appears in every cell. This is the route called non-homologous end joining: no matching sequence is involved anywhere. It is fast, needs nothing, works in any cell at any time, and so it handles the great majority of breaks.",
+      cells:[...gene(rng(0,4)),...randCells,...gene(rng(9,13))],
+      annots:[A("a-rand",5,7,Y.note,"added at random — no template was read","hot","down")] },
+
+    { key:"join", step:"Joining up", title:"The ends are joined and the gene is shorter", view:VIEW.ref,
+      text:"The two ends are sealed together and the chromosome is intact again, within minutes of the cut. Four base pairs were lost and three random ones added, so the gene is one letter shorter than it should be. The correct sequence is now underneath: up to the join the two agree, and after it they have almost nothing in common.",
+      cells:[...gene(rng(0,4)),...randCells,...gene(rng(9,13),-1)], ref:true,
+      annots:[A("a-seal",4,9,Y.top-30,"sealed — but one letter short","","up"),
+              A("a-cmp",0,13,Y.refnote,"the correct sequence, for comparison","","down")] },
+
+    { key:"off", step:"The result", title:"Intact, but the gene can no longer be read", view:VIEW.ref,
+      text:"A gene is read as codons: groups of three letters, each one naming an amino acid of the protein. The bars between the two sequences compare them codon by codon. Only the first codon survives. The codon that the join falls inside is already wrong, because part of it was lost and replaced, and every codon after that one is wrong as well: a letter is missing, so the reading has shifted along and each codon now takes its letters from the wrong places. The protein is wrong from that point on, or stops early, so in practice the gene is switched off. Sealing the break saved the cell, and switching a gene off deliberately is a real therapeutic strategy — but this route cannot correct a mutation. The mutated letter has gone and taken three good ones with it.",
+      cells:[...gene(rng(0,4)),...randCells,...gene(rng(9,13),-1)], ref:true,
+      cmp:["same","diff","diff","diff"],
+      annots:[A("a-o1",0,13,Y.top-30,"read as codons","","up"),
+              A("a-o2",3,11,Y.refnote,"the codon at the join is wrong, and every one after it","red","down")] }
+  ];
+}
+
+function hdr(){
+  const g = rng(5,8).map((c,k)=>G("g-cp"+c,c,Y.bot+24,Y.ttop-26,"grn",k*320));
+  return [
+    { key:"donor", step:"A template is supplied", title:"A piece of DNA with the correct sequence is brought in", view:VIEW.tpl,
+      text:"This is the step that makes correction possible. Along with the scissors we send in a donor DNA template — a short piece of DNA that we have designed: it matches the gene on both sides of the gap, and in the middle it carries the letter as it should be, in green. In the laboratory this is a synthetic oligonucleotide or a viral vector, and it is a separate molecule from the scissors themselves.",
+      cells:[...gene(rng(0,4)),...gene(rng(9,13))], tpl:donor, tplLane:"donor",
+      annots:[A("a-d",3,10,Y.tnote,"the donor DNA template we supply","blu","down"),
+              A("a-dg",BAD,BAD,Y.ttop-30,"the correct letter","grn","up")] },
+
+    { key:"pair", step:"Pairing up", title:"The matching ends pair with the template", view:VIEW.tpl,
+      text:"The template reaches past the gap on both sides, and those flanking stretches are identical to the gene. The broken ends find them and pair with them, which is why the template can only line up one way. A matching sequence like that is called homology, and it is what names this route: homology-directed repair, because the homology directs the repair to exactly the right place. The pairing of two separate DNA molecules in this way is recombination.",
+      cells:[...gene(rng(0,4)),...gene(rng(9,13))], tpl:donor, tplLane:"donor",
+      crosses:[X("x1",3,4),X("x2",9,10)],
+      annots:[A("a-p",5,8,Y.note,"the matching ends pair up","blu","down"),
+              A("a-d",3,10,Y.tnote,"the donor DNA template we supply","blu","down")] },
+
+    { key:"copy", step:"Copying it in", title:"The gap is rebuilt by copying the template", view:VIEW.tpl,
+      text:"With the two molecules paired, the missing stretch is built back one base pair at a time, reading the template as the pattern — exactly the way DNA is copied when a cell replicates it. Because the cell is reading rather than guessing, the correct letter goes in where the mutation used to be. The template is read, not used up.",
+      cells:[...gene(rng(0,4)),...copied,...gene(rng(9,13))], tpl:donor, tplLane:"donor", guides:g,
+      crosses:[X("x1",3,4),X("x2",9,10)],
+      annots:[A("a-cp",4,9,Y.top-30,"rebuilt by copying the template","grn","up"),
+              A("a-d",3,10,Y.tnote,"the donor DNA template we supply","blu","down")] },
+
+    { key:"fixed", step:"The result", title:"The gene reads correctly again", view:VIEW.ref,
+      text:"The template is released unchanged and the gene is back to its proper sequence, the same length as before, with the mutation corrected and nothing else touched. Every codon now reads the same as it should, as the ticks between the two sequences show, so the right protein is made. This is what gene therapy for a rare disease aims at. The catch is that this route only runs while a cell is dividing, and even then most cells take the fast one instead — which is why correction is done on dividing cells outside the body, and why only a fraction of them end up corrected.",
+      cells:[...gene(rng(0,4)),...copied,...gene(rng(9,13))], ref:true,
+      cmp:["same","same","same","same"],
+      annots:[A("a-f1",0,13,Y.top-30,"every codon matches","grn","up"),
+              A("a-f2",BAD,BAD,Y.refnote,"the mutation is corrected","grn","down")] }
+  ];
+}
+
+/* ===================== drawing ===================== */
+const svg = document.getElementById("stage");
+const layers = { rungs:document.getElementById("layer-rungs"), bases:document.getElementById("layer-bases"),
+                 anno:document.getElementById("layer-anno") };
+const nodes = new Map(), dying = new Map();
+const NS = "http://www.w3.org/2000/svg";
+const mk = (n,a={})=>{ const e=document.createElementNS(NS,n); for(const k in a) e.setAttribute(k,a[k]); return e; };
+let pending = [];
+const later = (ms,fn)=>{ if(ms<=0){ fn(); return; } const id=setTimeout(()=>{ pending=pending.filter(p=>p.id!==id); fn(); },ms); pending.push({id,fn}); };
+const flush = ()=>{ const p=pending; pending=[]; p.forEach(x=>{ clearTimeout(x.id); x.fn(); }); };
+
+function cellToks(cells,R){
+  const out=[];
+  for(const c of cells){
+    const d=c.delay||0;
+    out.push({kind:"base",layer:"bases",id:"bt:"+c.id,col:c.col,y:R.top,ch:c.top,state:c.kind,delay:d,fade:c.fade,enterDy:-52,exitDy:-130});
+    out.push({kind:"base",layer:"bases",id:"bb:"+c.id,col:c.col,y:R.bot,ch:c.bot,state:c.kind,delay:d,fade:c.fade,enterDy:52,exitDy:130});
+    out.push({kind:"rung",layer:"rungs",id:"rg:"+c.id,col:c.col,y:(R.top+R.bot)/2,h:(R.bot-R.top)/2-BRH/2-1,delay:d,fade:c.fade});
+  }
+  return out;
+}
+function buildTokens(f){
+  const toks=[...cellToks(f.cells,MAIN), lane("ln-g",(Y.top+Y.bot)/2,"the gene")];
+  if(f.ref) toks.push(...refRow(), lane("ln-r",Y.ref,"correct"));
+  if(f.cmp) toks.push(...cmpBars(f.cmp));
+  if(f.tpl) toks.push(...cellToks(f.tpl,TPL), lane("ln-t",(Y.ttop+Y.tbot)/2,f.tplLane));
+  const cols=f.cells.map(c=>c.col), lo=Math.min(...cols), hi=Math.max(...cols);
+  toks.push({kind:"cont",layer:"rungs",id:"ct:l",col:lo,side:-1,rows:[Y.top,Y.bot]},
+            {kind:"cont",layer:"rungs",id:"ct:r",col:hi,side:1,rows:[Y.top,Y.bot]});
+  for(const a of (f.annots||[])) toks.push(a);
+  for(const g of (f.guides||[])) toks.push(g);
+  for(const x of (f.crosses||[])) toks.push(x);
+  return toks;
+}
+function createEl(t){
+  if(t.kind==="base"){
+    const g=mk("g",{class:"tok b-"+t.state});
+    g.appendChild(mk("rect",{class:"bp",x:-BRW/2,y:-BRH/2,width:BRW,height:BRH,rx:6}));
+    const tx=mk("text",{class:"base"}); tx.textContent=t.ch; g.appendChild(tx);
+    return g;
+  }
+  if(t.kind==="ref"){
+    const g=mk("g",{class:"tok"});
+    const tx=mk("text",{class:"ref"+(t.good?" good":"")}); tx.textContent=t.ch; g.appendChild(tx);
+    return g;
+  }
+  if(t.kind==="codon"){
+    const g=mk("g",{class:"tok cod-"+t.state});
+    const a=xOf(t.c0)-BRW/2+3, b=xOf(t.c1)+BRW/2-3;
+    g.appendChild(mk("rect",{class:"cod",x:a,y:-10,width:b-a,height:20,rx:8}));
+    const tx=mk("text",{class:"codlab",x:(a+b)/2,y:1}); tx.textContent=t.state==="same"?"✓":"✗";
+    g.appendChild(tx);
+    return g;
+  }
+  if(t.kind==="rung"){ const g=mk("g",{class:"tok"}); g.appendChild(mk("line",{class:"rung",x1:0,y1:-t.h,x2:0,y2:t.h})); return g; }
+  if(t.kind==="cont"){
+    const g=mk("g",{class:"tok"}), a=t.side*(BRW/2+9), b=t.side*(BRW/2+44);
+    t.rows.forEach(y=>g.appendChild(mk("line",{class:"cont",x1:a,y1:y,x2:b,y2:y})));
+    return g;
+  }
+  if(t.kind==="guide"){ const g=mk("g",{class:"tok"}); g.appendChild(mk("line",{class:"guide "+t.tone,x1:0,y1:t.y1,x2:0,y2:t.y2})); return g; }
+  if(t.kind==="cross"){
+    const g=mk("g",{class:"tok"}), a=xOf(t.c0), b=xOf(t.c1);
+    g.appendChild(mk("line",{class:"cross",x1:a,y1:t.y1,x2:b,y2:t.y2}));
+    g.appendChild(mk("line",{class:"cross",x1:b,y1:t.y1,x2:a,y2:t.y2}));
+    return g;
+  }
+  if(t.kind==="lane"){ const g=mk("g",{class:"tok"}); const tx=mk("text",{class:"lane"}); tx.textContent=t.text; g.appendChild(tx); return g; }
+  if(t.kind==="annot"){
+    const g=mk("g",{class:"tok"});
+    g.appendChild(mk("line",{class:"brace"})); g.appendChild(mk("line",{class:"brace"})); g.appendChild(mk("line",{class:"brace"}));
+    g.appendChild(mk("text",{class:"annot","dominant-baseline":"central"}));
+    updAnnot(g,t); return g;
+  }
+  return mk("g");
+}
+function updAnnot(g,t){
+  const x1=xOf(t.from)-BW/2+4, x2=xOf(t.to)+BW/2-4, mid=(x1+x2)/2, up=t.dir==="up", ly=up?10:-10, tk=up?7:-7;
+  const [l1,l2,l3]=g.querySelectorAll("line");
+  l1.setAttribute("x1",x1-mid); l1.setAttribute("y1",ly); l1.setAttribute("x2",x2-mid); l1.setAttribute("y2",ly);
+  l2.setAttribute("x1",x1-mid); l2.setAttribute("y1",ly); l2.setAttribute("x2",x1-mid); l2.setAttribute("y2",ly+tk);
+  l3.setAttribute("x1",x2-mid); l3.setAttribute("y1",ly); l3.setAttribute("x2",x2-mid); l3.setAttribute("y2",ly+tk);
+  [l1,l2,l3].forEach(l=>l.setAttribute("class","brace "+(t.tone||"")));
+  const tx=g.querySelector("text");
+  tx.setAttribute("class","annot "+(t.tone||"")); tx.setAttribute("y",up?-9:11); tx.textContent=t.text;
+}
+const home = t => t.kind==="annot" ? `translate(${(xOf(t.from)+xOf(t.to))/2},${t.y})`
+               : t.kind==="lane"  ? `translate(76,${t.y})`
+               : t.kind==="codon" ? `translate(0,${t.y})`
+               : t.kind==="cross" ? "translate(0,0)"
+               : t.kind==="guide"||t.kind==="cont" ? `translate(${xOf(t.col)},0)`
+               : `translate(${xOf(t.col)},${t.y})`;
+const movable = t => t.kind==="base"||t.kind==="ref";
+const enter = t => (movable(t) && !t.fade)
+  ? `translate(${xOf(t.col)+jit(t.id,16)},${t.y+(t.enterDy||-40)}) rotate(${jit(t.id,20)})`
+  : home(t);
+const exit = t => (movable(t) && !t.fade)
+  ? `translate(${xOf(t.col)+jit(t.id+"x",48)},${t.y+(t.exitDy ?? -130)}) rotate(${jit(t.id+"r",70)})`
+  : home(t);
+
+function render(f,snap){
+  flush();
+  const toks=buildTokens(f), seen=new Set(toks.map(t=>t.id));
+  const idD=new Map(), colD=new Map(), base=f.exitBase||0;
+  (f.exitOrder||[]).forEach((grp,i)=> grp.forEach(cid=>["bt:","bb:","rg:"].forEach(p=>idD.set(p+cid,base+i*(f.exitStep||320)))));
+  for(const [id,rec] of nodes) if(!seen.has(id) && idD.has(id))
+    colD.set(rec.tok.col, Math.min(idD.get(id), colD.get(rec.tok.col) ?? 1e9));
+  for(const [id,rec] of [...nodes]){
+    if(seen.has(id)) continue;
+    const t=rec.tok, el=rec.el; nodes.delete(id);
+    const d = snap ? 0 : (idD.get(id) ?? t.exitDelay ?? (t.kind==="guide" ? (colD.get(t.col) ?? 0) : 0));
+    if(snap){ el.remove(); continue; }
+    later(d,()=>{
+      el.style.opacity="0"; el.setAttribute("transform",exit(t));
+      const tid=setTimeout(()=>{ el.remove(); dying.delete(id); },1200);
+      dying.set(id,{el,timer:tid});
+    });
+  }
+  for(const t of toks){
+    const rec=nodes.get(t.id);
+    if(rec){
+      rec.el.setAttribute("transform",home(t)); rec.el.style.opacity="1";
+      if(t.kind==="base") rec.el.setAttribute("class","tok b-"+t.state);
+      if(t.kind==="codon") rec.el.setAttribute("class","tok cod-"+t.state);
+      if(t.kind==="annot") updAnnot(rec.el,t);
+      if(t.kind==="lane") rec.el.querySelector("text").textContent=t.text;
+      rec.tok=t; continue;
+    }
+    const rev=dying.get(t.id);
+    if(rev){ clearTimeout(rev.timer); dying.delete(t.id); nodes.set(t.id,{el:rev.el,tok:t});
+      rev.el.setAttribute("transform",home(t)); rev.el.style.opacity="1";
+      if(t.kind==="codon") rev.el.setAttribute("class","tok cod-"+t.state);
+      continue; }
+    const el=createEl(t);
+    layers[t.layer].appendChild(el);
+    nodes.set(t.id,{el,tok:t});
+    if(snap){ el.setAttribute("transform",home(t)); el.style.opacity="1"; continue; }
+    el.setAttribute("transform",enter(t)); el.style.opacity="0";
+    later(t.delay||0,()=>requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      el.setAttribute("transform",home(t)); el.style.opacity="1"; })));
+  }
+  document.getElementById("tools").setAttribute("opacity",f.tools?"1":"0");
+  document.getElementById("crack").setAttribute("opacity",f.crack?"1":"0");
+  tweenView(f.view||VIEW.tight,snap);
+}
+function snapTo(f){
+  svg.classList.add("nosnap");
+  render(f,true);
+  svg.getBoundingClientRect();
+  svg.classList.remove("nosnap");
+}
+let view={...VIEW.ref}, raf=null;
+function tweenView(target,snap){
+  if(snap){ if(raf) cancelAnimationFrame(raf), raf=null; view={...target};
+    svg.setAttribute("viewBox",`0 ${view.y} 1000 ${view.h}`); return; }
+  if(Math.abs(target.y-view.y)<0.5 && Math.abs(target.h-view.h)<0.5) return;
+  const from={...view}, t0=performance.now();
+  if(raf) cancelAnimationFrame(raf);
+  const stepf=now=>{
+    const p=Math.min(1,(now-t0)/700), e=p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+    view.y=from.y+(target.y-from.y)*e; view.h=from.h+(target.h-from.h)*e;
+    svg.setAttribute("viewBox",`0 ${view.y.toFixed(1)} 1000 ${view.h.toFixed(1)}`);
+    raf = p<1 ? requestAnimationFrame(stepf) : (view={...target},null);
+  };
+  raf=requestAnimationFrame(stepf);
+}
+(function tools(){
+  const g=document.getElementById("tools"), x=xOf(6.5);
+  const s=mk("g",{transform:`translate(${x},118)`});
+  s.appendChild(mk("line",{class:"blade",x1:-15,y1:-13,x2:9,y2:7}));
+  s.appendChild(mk("line",{class:"blade",x1:-15,y1:13,x2:9,y2:-7}));
+  s.appendChild(mk("circle",{class:"ring",cx:14,cy:11,r:5}));
+  s.appendChild(mk("circle",{class:"ring",cx:14,cy:-11,r:5}));
+  s.appendChild(mk("circle",{class:"piv",cx:-1,cy:0,r:2.6}));
+  g.appendChild(s);
+  const lb=mk("text",{x:x+36,y:122}); lb.textContent="CRISPR/Cas9"; g.appendChild(lb);
+  document.getElementById("crack").appendChild(mk("line",{x1:x,y1:Y.top-26,x2:x,y2:Y.bot+26}));
+})();
+
+/* ===================== stepping ===================== */
+const LEG = {
+  none:[["bad","the mutation"]],
+  nhej:[["bad","the mutation"],["rand","added at random — no template"]],
+  hdr:[["bad","the mutation"],["donor","the donor DNA template"],["new","the correct letter, copied in"]]
+};
+const ROUTE = { nhej:"Route 1 · joining the ends (NHEJ)", hdr:"Route 2 · copying from a template (HDR)" };
+const FORK = 3;                       /* index of the last common step */
+let path=null, frames=[], idx=0, shown=false;
+const el=id=>document.getElementById(id);
+const build=()=>{ frames=[...shared(), ...(path==="nhej"?nhej():path==="hdr"?hdr():[])]; };
+
+function steplist(){
+  const ol=el("steplist"); ol.innerHTML="";
+  const sec=(txt,ask)=>{ const li=document.createElement("li");
+    li.className="sec"+(ask?" ask":""); li.textContent=txt; ol.appendChild(li); };
+  sec("Common to both routes");
+  frames.forEach((f,i)=>{
+    if(i===FORK+1) sec(ROUTE[path]);
+    const li=document.createElement("li"); li.textContent=f.step;
+    li.addEventListener("click",()=>go(i)); ol.appendChild(li);
+  });
+  if(!path) sec("Choose a route above",true);
+}
+const legend=()=> el("legend").innerHTML = LEG[path||"none"].map(([c,t])=>`<span><i class="sw ${c}"></i>${t}</span>`).join("");
+function chips(){
+  el("chip-common").setAttribute("aria-selected",String(idx<=FORK));
+  const show = idx>=FORK, reveal = show && !shown;
+  ["nhej","hdr"].forEach(p=>{
+    const c=el("chip-"+p);
+    c.setAttribute("aria-selected",String(path===p && idx>FORK));
+    c.classList.toggle("hidden",!show);
+    c.classList.remove("appear");
+    if(reveal){ void c.offsetWidth; c.classList.add("appear"); }
+  });
+  shown = show;
+}
+function go(i){
+  idx=Math.max(0,Math.min(frames.length-1,i));
+  const f=frames[idx];
+  render(f);
+  const inRoute = idx>FORK;
+  el("cap-eyebrow").textContent = inRoute
+    ? `Step ${idx+1} of ${frames.length} · ${ROUTE[path].replace(/^Route \d · /,"")}`
+    : `Step ${idx+1} of ${frames.length} · common to both routes`;
+  el("cap-title").textContent=f.title;
+  el("cap-text").textContent=f.text;
+  el("slide-title").textContent=f.title;
+  el("counter").textContent=`${idx+1} / ${frames.length}`;
+  [...el("steplist").querySelectorAll("li:not(.sec)")].forEach((li,k)=>{
+    li.classList.toggle("now",k===idx); li.classList.toggle("done",k<idx); });
+  const stuck = (idx===FORK && !path);
+  el("prev").disabled = idx===0;
+  el("next").disabled = stuck || idx===frames.length-1;
+  el("prompt").textContent = stuck ? "↑ choose a route to continue" : "";
+  chips();
+}
+const replay=()=>{ const f=frames[idx]; render(frames[Math.max(0,idx-1)]); setTimeout(()=>render(f),60); };
+function chooseRoute(p){
+  if(idx<FORK) return;
+  const atFork = idx===FORK;
+  path=p; build(); steplist(); legend();
+  if(atFork){ go(FORK+1); return; }
+  snapTo(frames[FORK]); idx=FORK; chips();
+  setTimeout(()=>go(FORK+1),380);
+}
+el("next").addEventListener("click",()=>go(idx+1));
+el("prev").addEventListener("click",()=>go(idx-1));
+el("replay").addEventListener("click",replay);
+el("restart").addEventListener("click",()=>go(0));
+el("chip-common").addEventListener("click",()=>go(0));
+["nhej","hdr"].forEach(p=> el("chip-"+p).addEventListener("click",()=>chooseRoute(p)));
+document.addEventListener("keydown",e=>{
+  if(e.key==="ArrowRight"||e.key===" "){ e.preventDefault(); if(!el("next").disabled) go(idx+1); }
+  else if(e.key==="ArrowLeft"){ e.preventDefault(); go(idx-1); }
+});
+build(); steplist(); legend(); go(0);
+</script>
+</body>
+</html>
